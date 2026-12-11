@@ -45,9 +45,9 @@ The build requires the exact `control_builder.image_id` from the lock. If that i
 
 Run [Build kernel](.github/workflows/build-kernel.yml) manually from the Actions tab and choose `baseline` or `control`. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. Download the boot image, matching module kit, and `SHA256SUMS` from the workflow's artifacts. The build and verification logs are uploaded separately. Workflow runs on the private repo use its Actions allowance.
 
-The source bundle and builder OCI archive live in a private release identified by `github_actions.inputs_release` in [sources.lock.json](sources.lock.json). The job verifies both download hashes and the loaded builder image ID before compiling. AOSP prebuilts are cached by the lock file. Each job builds in a fresh workspace, so its compile time can be compared with a clean Lima build.
+The `vendor/samsung` branch tracks pristine Samsung drops. The job fetches the firmware tag pinned by `samsung.git_tag`, checks its commit, and verifies the exported tree against the SHA-256 captured from the original archives. Use the same tag to compare drops in Git. The builder OCI archive lives in the private release identified by `github_actions.inputs_release`. The job verifies its download hash and loaded image ID. AOSP prebuilts are cached by the [source lock](sources.lock.json). Each job compiles in a fresh workspace for comparison with a clean Lima build.
 
-For a new source drop, upload the reviewed Samsung source bundle to a new inputs release. Reuse the existing builder archive if the builder still matches the lock. Record the release tag, filenames, and SHA-256 hashes in the lock before dispatching the workflow. Keep the AP boot image and any signing keys local.
+For a new source drop, rebuild the pristine tree from Samsung's archives, commit that snapshot on `vendor/samsung`, and tag it `osrc/<firmware>`. Record the tag and commit in the lock before dispatching the workflow. Reuse the existing builder archive if the builder still matches the lock. Keep the AP boot image and signing keys local.
 
 ## Update to a new Samsung source drop
 

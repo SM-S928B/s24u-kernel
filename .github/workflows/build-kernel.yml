@@ -45,49 +45,82 @@ jobs:
           done
           df -h "$GITHUB_WORKSPACE"
 
+      - name: Stage the build workspace
+        run: |
+          workspace="$RUNNER_TEMP/kernel-build"
+          mkdir "$workspace"
+          git archive HEAD | tar -xf - -C "$workspace"
+          printf 'KERNEL_WORKSPACE=%s\n' "$workspace" >> "$GITHUB_ENV"
+
       - name: Download and verify locked inputs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read -r tag source_asset source_sha builder_asset builder_sha image_id < <(python3 - <<'PY'
+          cd "$KERNEL_WORKSPACE"
+          read -r source_tag source_commit builder_release builder_asset builder_sha image_id < <(python3 - <<'PY'
           import json
           from pathlib import Path
 
           lock = json.loads(Path("sources.lock.json").read_text())
+          source = lock["samsung"]
           assets = lock["github_actions"]
-          print(assets["inputs_release"], assets["source_asset"], assets["source_sha256"],
-                assets["builder_asset"], assets["builder_sha256"], lock["control_builder"]["image_id"])
+          print(source["git_tag"], source["git_commit"], assets["inputs_release"], assets["builder_asset"],
+                assets["builder_sha256"], lock["control_builder"]["image_id"])
           PY
           )
           inputs=$(mktemp -d "$RUNNER_TEMP/kernel-inputs.XXXXXX")
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$inputs" --pattern "$source_asset" --pattern "$builder_asset"
+
+          git init --bare --quiet "$inputs/vendor.git"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' -C "$inputs/vendor.git" \
+            fetch --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "refs/tags/$source_tag"
+          test "$(git -C "$inputs/vendor.git" rev-parse 'FETCH_HEAD^{commit}')" = "$source_commit"
+          mkdir source
+          git -C "$inputs/vendor.git" archive "$source_commit" | tar -xf - -C source
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from runpy import run_path
+
+          lock = json.loads(Path("sources.lock.json").read_text())
+          expected = lock["samsung"]["merged_tree_sha256"]
+          actual = run_path("prepare-source.py")["source_digest"](Path("source"))
+          if actual != expected:
+              raise SystemExit(f"Samsung source tree SHA-256 mismatch: {actual}")
+          print(f"Verified Samsung source tree SHA-256: {actual}")
+          PY
+          rm -r -- "$inputs/vendor.git"
+
+          gh release download "$builder_release" --repo "$GITHUB_REPOSITORY" --dir "$inputs" --pattern "$builder_asset"
           unset GH_TOKEN
           (
             cd "$inputs"
-            printf '%s  %s\n%s  %s\n' "$source_sha" "$source_asset" "$builder_sha" "$builder_asset" | sha256sum -c --strict -
+            printf '%s  %s\n' "$builder_sha" "$builder_asset" | sha256sum -c --strict -
           )
           podman load --input "$inputs/$builder_asset"
           podman image exists "$image_id"
-          python3 prepare-source.py "$inputs/$source_asset" source
-          rm -- "$inputs/$builder_asset" "$inputs/$source_asset"
+          rm -- "$inputs/$builder_asset"
           rmdir -- "$inputs"
 
       - name: Cache pinned AOSP build tools
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: source/kernel_platform/prebuilts
+          path: ${{ env.KERNEL_WORKSPACE }}/source/kernel_platform/prebuilts
           key: aosp-linux-x86-${{ hashFiles('sources.lock.json') }}
 
       - name: Prepare pinned AOSP build tools
         run: |
+          cd "$KERNEL_WORKSPACE"
           python3 prepare-prebuilts.py source
-          df -h "$GITHUB_WORKSPACE"
+          df -h "$KERNEL_WORKSPACE"
 
       - name: Compile kernel offline
-        run: time bash build-control.sh "$PWD" "$KERNEL_PROFILE"
+        run: |
+          cd "$KERNEL_WORKSPACE"
+          time bash build-control.sh "$PWD" "$KERNEL_PROFILE"
 
       - name: Verify and package kernel
         run: |
+          cd "$KERNEL_WORKSPACE"
           bash verify-control.sh "$PWD" "$KERNEL_PROFILE" | tee "$KERNEL_PROFILE-verify.log"
           cd "$KERNEL_PROFILE-out/dist"
           sha256sum -c --strict SHA256SUMS
@@ -96,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: s24u-kernel-${{ inputs.profile }}-${{ github.sha }}
-          path: ${{ inputs.profile }}-out/dist/
+          path: ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-out/dist/
           if-no-files-found: error
           retention-days: 7
 
@@ -106,7 +139,7 @@ jobs:
         with:
           name: kernel-build-logs-${{ inputs.profile }}
           path: |
-            ${{ inputs.profile }}-build.log
-            ${{ inputs.profile }}-verify.log
+            ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-build.log
+            ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-verify.log
           if-no-files-found: ignore
           retention-days: 7

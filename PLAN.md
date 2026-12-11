@@ -1,6 +1,6 @@
 # Independent Galaxy S24 Ultra kernel
 
-Build a boot-image-only custom kernel for the Galaxy S24 Ultra SM-S928B (`e3q`) on One UI 9.0 firmware `S928BXXS6EZK1`. Keep Samsung’s stock driver partitions and produce a matching kit for out-of-tree modules. Build locally in Lima from Samsung’s source and build tooling. Bushman’s repository is a reference for prior measurements only.
+Build a boot-image-only custom kernel for the Galaxy S24 Ultra SM-S928B (`e3q`) on One UI 9.0 firmware `S928BXXS6EZK1`. Keep Samsung’s stock driver partitions and produce a matching kit for out-of-tree modules. Build from Samsung’s source and build tooling in Lima or on native x86-64 GitHub Actions. Bushman’s repository is a reference for prior measurements only.
 
 See [README.md](README.md) for clean builds and Samsung source updates.
 
@@ -15,6 +15,8 @@ See [README.md](README.md) for clean builds and Samsung source updates.
 **Complete.** The extracted Samsung source is in `../SM-S928B_kernel_extracted/EZK1-kernel`. Samsung’s instructions specify the `S928BXXU6EZIF` base and the `S928BXXS6EZK1` overlay. The source specifies Clang `r487747c` and Android 14 GKI 6.1 KMI generation 11.
 
 The [source lock](sources.lock.json) records hashes for the Samsung base and overlay and the exact AOSP prebuilt commits selected from the [Android 14 GKI manifest](https://android.googlesource.com/kernel/manifest/+/044de8a1852fcf7cba788c633baf538e440f4f82/default.xml). The [source preparation script](prepare-source.py) verified and reconstructed both archives in Lima and recorded the merged source digest before adding build dependencies. The Ubuntu `linux/amd64` base image ran successfully through Rosetta in Lima. The full builder uses the pinned base image and a dated Ubuntu package snapshot.
+
+The `vendor/samsung` branch tracks pristine imports. GitHub Actions fetches the locked firmware tag, exports the vendor tree, and compares its digest with the tree reconstructed from Samsung's archives.
 
 - **Stock image verified.** The `boot.img` in the extracted `S928BXXS6EZK1` AP directory in `/Users/Shared` carries Samsung’s AVB footer and the matching `6.1.162-android14-11-34343818-abS928BXXS6EZK1` banner. Its [embedded config](stock-S928BXXS6EZK1.config) confirms `CONFIG_LTO_NONE=y`. The [export table](stock-S928BXXS6EZK1.vmlinux.symvers) contains 8,346 symbols and CRCs read from the compiled kernel. The image stays in its existing directory.
 - Use the existing firmware files for recovery. Before any on-device changes, verify the phone’s build and boot partition size and confirm that a recovery image is available. ADB reported no connected device during setup.

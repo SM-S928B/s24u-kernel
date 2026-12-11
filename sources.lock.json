@@ -21,6 +21,8 @@
   },
   "samsung": {
     "workspace_archive": "../SM-S928B_kernel.zip",
+    "git_tag": "osrc/S928BXXS6EZK1",
+    "git_commit": "ad0eac5b9ac212234be0138dc8ecdded4ce85493",
     "merged_tree_sha256": "a35b7c508a912e748a29d84c95f3a55680137f6c8e55ef536770fd607ced09e7",
     "archives_in_apply_order": [
       {
@@ -98,8 +100,6 @@
   },
   "github_actions": {
     "inputs_release": "inputs-s928bxxs6ezk1",
-    "source_asset": "SM-S928B_kernel.zip",
-    "source_sha256": "bf2d7f741c813bcbd0e966c4ba6afcf1443736e5f31f9de0761642a771521d52",
     "builder_asset": "s24u-kernel-builder-linux-amd64.oci.tar",
     "builder_sha256": "a3ef1950b4d4f3edf415f191efccddd9354e915766bd86c441e1e973781ce014"
   }
