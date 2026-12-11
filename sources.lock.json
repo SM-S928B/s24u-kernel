@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "device": "SM-S928B",
+  "codename": "e3q",
+  "firmware": "S928BXXS6EZK1",
+  "kernel": "6.1.162",
+  "stock_boot": {
+    "ap_directory": "AP_S928BXXS6EZK1_S928BXXS6EZK1_MQB117169925_REV00_user_low_ship_MULTI_CERT_meta_OS17.tar",
+    "image_sha256": "beab5de9c410fc77506b67d85ada2dcb1705ece4ad43ec93cd061677b15e2127",
+    "config": "stock-S928BXXS6EZK1.config",
+    "config_sha256": "fded9d39b569ce979cef984d2dc70a334b11c951f6c87a3de8119ba496554ebb",
+    "vmlinux_exports": "stock-S928BXXS6EZK1.vmlinux.symvers",
+    "vmlinux_exports_sha256": "3def272d8de9bc8b79d6a18522e0065bd1446d7c3d53f75eaade7cc4e55ea440",
+    "kernel_release": "6.1.162-android14-11-34343818-abS928BXXS6EZK1",
+    "lto": "none",
+    "image_bytes": 100663296,
+    "kernel_bytes": 38140416,
+    "header_version": 4,
+    "os_version": "14.0.0",
+    "os_patch_level": "2026-11"
+  },
+  "samsung": {
+    "workspace_archive": "../SM-S928B_kernel.zip",
+    "merged_tree_sha256": "a35b7c508a912e748a29d84c95f3a55680137f6c8e55ef536770fd607ced09e7",
+    "archives_in_apply_order": [
+      {
+        "firmware": "S928BXXU6EZIF",
+        "zip_member": "SM-S928B_17_Opensource.zip",
+        "zip_sha256": "1a9f026e017bcd8b93a48b5098c73c28044a5c897a46fa589375f1298582c6c7",
+        "kernel_tar_member": "Kernel.tar.gz",
+        "kernel_tar_sha256": "67efbdabd862eb18e2cb50b9408c7d5cc2b924779711a03ceab5ec55d91bd818"
+      },
+      {
+        "firmware": "S928BXXS6EZK1",
+        "zip_member": "SM-S928B_17_Opensource_S928BXXS6EZK1_S9280ZHS6EZK1_S928NKSS6EZK1_S928USQS6EZK1.zip",
+        "zip_sha256": "6269e1d5952fae1a173d6d4ab748e6ca87546b614e6e3c69a03d178df6df14a3",
+        "kernel_tar_member": "S928BXXS6EZK1_kernel.tar.gz",
+        "kernel_tar_sha256": "cc40b0a542572f9e292d66a87fe0aa1d7370a2bbab57396f0d6bf8c75fd5eda8"
+      }
+    ]
+  },
+  "aosp": {
+    "manifest_repository": "https://android.googlesource.com/kernel/manifest",
+    "manifest_commit": "044de8a1852fcf7cba788c633baf538e440f4f82",
+    "repository_origin": "https://android.googlesource.com",
+    "clang_build": "r487747c",
+    "prebuilts": [
+      {
+        "project": "platform/prebuilts/clang/host/linux-x86",
+        "path": "prebuilts/clang/host/linux-x86",
+        "commit": "382db94fa9597402b69e252c36bf9902cc283b82"
+      },
+      {
+        "project": "platform/prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8",
+        "path": "prebuilts/gcc/linux-x86/host/x86_64-linux-glibc2.17-4.8",
+        "commit": "f6d40532273c8bd628b960ecc0970c7294c8d891"
+      },
+      {
+        "project": "platform/prebuilts/build-tools",
+        "path": "prebuilts/build-tools",
+        "commit": "4649614b4030ad825f2e94401d04526651f44e88"
+      },
+      {
+        "project": "platform/prebuilts/clang-tools",
+        "path": "prebuilts/clang-tools",
+        "commit": "f08a96e4015aed7c0341b880ccd85500b1b44a26"
+      },
+      {
+        "project": "kernel/prebuilts/build-tools",
+        "path": "prebuilts/kernel-build-tools",
+        "commit": "e905be252a53d20c52bd9e59df3ff8fdd46b9eab"
+      },
+      {
+        "project": "platform/prebuilts/bazel/linux-x86_64",
+        "path": "prebuilts/bazel/linux-x86_64",
+        "commit": "7bfbec9e829bbae6816d5f39aba345df76e627c1"
+      },
+      {
+        "project": "platform/prebuilts/jdk/jdk11",
+        "path": "prebuilts/jdk/jdk11",
+        "commit": "649eec4416e2ed6298af49a56876772767a0e5ae"
+      },
+      {
+        "project": "toolchain/prebuilts/ndk/r23",
+        "path": "prebuilts/ndk-r23",
+        "commit": "19ac7e4eded12adb99d4f613490dde6dd0e72664"
+      }
+    ]
+  },
+  "builder_base": {
+    "platform": "linux/amd64",
+    "image": "docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
+    "apt_snapshot": "20261211T000000Z"
+  },
+  "control_builder": {
+    "image_id": "c6c9c14412b9d749c6169c54199f5894dd60c7020640f5a4069128959c390f26",
+    "source_date_epoch": 1796947200
+  }
+}

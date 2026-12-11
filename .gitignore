@@ -1,0 +1,14 @@
+/artifacts/
+/source/
+/control-out/
+__pycache__/
+.DS_Store
+*.img
+*.img.lz4
+*.ko
+*.log
+*.tar
+*.tar.gz
+*.tar.md5
+*.zip
+signing_key.pem

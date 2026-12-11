@@ -1,0 +1,4 @@
+# The lock identifies these baseline files by their exact bytes.
+stock-*.config -text
+# A trailing tab marks an empty namespace in Module.symvers.
+stock-*.vmlinux.symvers -text whitespace=-blank-at-eol
