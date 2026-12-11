@@ -2,7 +2,9 @@
 
 set -euo pipefail
 
-work=$(cd "${1:?usage: bash build-control.sh BUILD_WORKSPACE}" && pwd)
+work=$(cd "${1:?usage: bash build-control.sh BUILD_WORKSPACE [control|baseline]}" && pwd)
+profile=${2:-control}
+[[ "$profile" == control || "$profile" == baseline ]] || { echo "Unknown build profile $profile" >&2; exit 2; }
 jobs=${BUILD_JOBS:-3}
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "BUILD_JOBS must be a positive integer" >&2; exit 2; }
 
@@ -27,7 +29,7 @@ PY
 read -r image epoch <<< "$builder"
 
 podman run --rm --interactive --pull=never --platform linux/amd64 --network none \
-    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" <<'BUILD' 2>&1 | tee "$work/control-build.log"
+    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" "$profile" <<'BUILD' 2>&1 | tee "$work/$profile-build.log"
 set -euo pipefail
 cd /work/source/kernel_platform
 
@@ -49,6 +51,13 @@ flags=(
     --ignore_missing_projects
 )
 
+profile=$3
+if [[ "$profile" == baseline ]]; then
+    install -D -m 0644 /work/kernel-config/BUILD.bazel s24_kernel_config/BUILD.bazel
+    install -D -m 0644 /work/kernel-config/baseline_defconfig s24_kernel_config/baseline_defconfig
+    flags+=(--notrim --defconfig_fragment=//s24_kernel_config:baseline_defconfig)
+fi
+
 tools/bazel build "${flags[@]}" \
     //common:kernel_aarch64 \
     //common:kernel_aarch64_headers \
@@ -57,7 +66,7 @@ tools/bazel build "${flags[@]}" \
 bazel_bin=$(tools/bazel info "${flags[@]}" bazel-bin)
 common="$bazel_bin/common"
 kernel="$common/kernel_aarch64"
-dist=/work/control-out/dist
+dist="/work/$profile-out/dist"
 mkdir -p "$dist"
 install -m 0644 "$kernel/Image" "$kernel/vmlinux" "$kernel/Module.symvers" \
     "$kernel/include/config/kernel.release" \

@@ -95,5 +95,12 @@
   "control_builder": {
     "image_id": "c6c9c14412b9d749c6169c54199f5894dd60c7020640f5a4069128959c390f26",
     "source_date_epoch": 1796947200
+  },
+  "github_actions": {
+    "inputs_release": "inputs-s928bxxs6ezk1",
+    "source_asset": "SM-S928B_kernel.zip",
+    "source_sha256": "bf2d7f741c813bcbd0e966c4ba6afcf1443736e5f31f9de0761642a771521d52",
+    "builder_asset": "s24u-kernel-builder-linux-amd64.oci.tar",
+    "builder_sha256": "a3ef1950b4d4f3edf415f191efccddd9354e915766bd86c441e1e973781ce014"
   }
 }

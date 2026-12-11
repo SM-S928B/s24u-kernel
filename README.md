@@ -30,7 +30,24 @@ bash verify-control.sh "$PWD" | tee control-verify.log
 
 The build writes `control-build.log` and stages the kernel, config, headers, prepared build tree, and `Module.symvers` in `control-out/dist`. The verification script compares the image's embedded config, release, and built-in exports with the stock baseline. It then packages `boot-control-unsigned.img` and writes the checksums in `SHA256SUMS`. The original `boot.img` is only used when measuring or refreshing the stock baseline.
 
+To build the modded baseline from the same inputs, pass `baseline` to both scripts. This applies [the GKI module config fragment](kernel-config/baseline_defconfig) and disables export trimming. The boot image and matching module kit are staged in `baseline-out/dist`.
+
+```bash
+bash build-control.sh "$PWD" baseline
+set -o pipefail
+bash verify-control.sh "$PWD" baseline | tee baseline-verify.log
+(cd baseline-out/dist && sha256sum -c SHA256SUMS)
+```
+
 The build requires the exact `control_builder.image_id` from the lock. If that image is unavailable, restore it from an existing builder or rebuild [Containerfile](Containerfile) with the locked base image and Ubuntu package snapshot. Set `BASE_IMAGE` and `UBUNTU_SNAPSHOT` from `builder_base` and mount the guest's `/etc/ssl/certs/ca-certificates.crt` at `/run/ubuntu-snapshot-ca.pem` in `podman build`. Use `--platform linux/amd64` and the locked `source_date_epoch` as `--timestamp` for the current recipe. Inspect the resulting image ID before building. A different ID is an input change to review and record in the lock.
+
+## Build on GitHub Actions
+
+Run [Build kernel](.github/workflows/build-kernel.yml) manually from the Actions tab and choose `baseline` or `control`. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. Download the boot image, matching module kit, and `SHA256SUMS` from the workflow's artifacts. The build and verification logs are uploaded separately. Workflow runs on the private repo use its Actions allowance.
+
+The source bundle and builder OCI archive live in a private release identified by `github_actions.inputs_release` in [sources.lock.json](sources.lock.json). The job verifies both download hashes and the loaded builder image ID before compiling. AOSP prebuilts are cached by the lock file. Each job builds in a fresh workspace, so its compile time can be compared with a clean Lima build.
+
+For a new source drop, upload the reviewed Samsung source bundle to a new inputs release. Reuse the existing builder archive if the builder still matches the lock. Record the release tag, filenames, and SHA-256 hashes in the lock before dispatching the workflow. Keep the AP boot image and any signing keys local.
 
 ## Update to a new Samsung source drop
 

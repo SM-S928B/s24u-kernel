@@ -1,0 +1,112 @@
+name: Build kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Kernel profile
+        type: choice
+        required: true
+        default: baseline
+        options:
+          - baseline
+          - control
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    env:
+      KERNEL_PROFILE: ${{ inputs.profile }}
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check runner and free disk space
+        run: |
+          test "$(uname -m)" = x86_64
+          lscpu | awk '/^CPU\(s\):|^Model name:/ {print}'
+          free -h
+          podman --version
+          # These preinstalled SDKs on the hosted runner are unused by the kernel build.
+          for sdk in /usr/local/lib/android /usr/share/dotnet /opt/ghc; do
+            if [[ -d "$sdk" ]]; then
+              sudo rm -r -- "$sdk"
+            fi
+          done
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Download and verify locked inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r tag source_asset source_sha builder_asset builder_sha image_id < <(python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          lock = json.loads(Path("sources.lock.json").read_text())
+          assets = lock["github_actions"]
+          print(assets["inputs_release"], assets["source_asset"], assets["source_sha256"],
+                assets["builder_asset"], assets["builder_sha256"], lock["control_builder"]["image_id"])
+          PY
+          )
+          inputs=$(mktemp -d "$RUNNER_TEMP/kernel-inputs.XXXXXX")
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$inputs" --pattern "$source_asset" --pattern "$builder_asset"
+          unset GH_TOKEN
+          (
+            cd "$inputs"
+            printf '%s  %s\n%s  %s\n' "$source_sha" "$source_asset" "$builder_sha" "$builder_asset" | sha256sum -c --strict -
+          )
+          podman load --input "$inputs/$builder_asset"
+          podman image exists "$image_id"
+          python3 prepare-source.py "$inputs/$source_asset" source
+          rm -- "$inputs/$builder_asset" "$inputs/$source_asset"
+          rmdir -- "$inputs"
+
+      - name: Cache pinned AOSP build tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: source/kernel_platform/prebuilts
+          key: aosp-linux-x86-${{ hashFiles('sources.lock.json') }}
+
+      - name: Prepare pinned AOSP build tools
+        run: |
+          python3 prepare-prebuilts.py source
+          df -h "$GITHUB_WORKSPACE"
+
+      - name: Compile kernel offline
+        run: time bash build-control.sh "$PWD" "$KERNEL_PROFILE"
+
+      - name: Verify and package kernel
+        run: |
+          bash verify-control.sh "$PWD" "$KERNEL_PROFILE" | tee "$KERNEL_PROFILE-verify.log"
+          cd "$KERNEL_PROFILE-out/dist"
+          sha256sum -c --strict SHA256SUMS
+
+      - name: Upload verified boot image and module kit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: s24u-kernel-${{ inputs.profile }}-${{ github.sha }}
+          path: ${{ inputs.profile }}-out/dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload build and verification logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kernel-build-logs-${{ inputs.profile }}
+          path: |
+            ${{ inputs.profile }}-build.log
+            ${{ inputs.profile }}-verify.log
+          if-no-files-found: ignore
+          retention-days: 7

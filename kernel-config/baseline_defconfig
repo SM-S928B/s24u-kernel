@@ -1,0 +1,2 @@
+# Allow reuse of the firmware's stock GKI modules with the locally built kernel.
+# CONFIG_MODULE_SIG_PROTECT is not set

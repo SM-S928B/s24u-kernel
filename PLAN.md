@@ -24,7 +24,7 @@ The [source lock](sources.lock.json) records hashes for the Samsung base and ove
 
 ### 2. Build and verify the control kernel
 
-**Built and verified locally. Phone validation is pending.** The [control build script](build-control.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with `--lto=none` and networking disabled. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
+**Booted on the phone. Hardware checks failed.** The [control build script](build-control.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with `--lto=none` and networking disabled. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
 
 The first build used Samsung’s `pineapple gki` wrapper. Its graph included the separate Qualcomm kernel and driver images. The control build now selects the GKI kernel directly and keeps the Qualcomm KMI symbol list from the wrapper. The original run ended when the VM was stopped for the rename. Its log is `~/s24u-kernel-build/pineapple-wrapper-build.log`.
 
@@ -34,14 +34,21 @@ The control build finished locally in about 35 minutes after the restart. The bu
 - A fresh offline container used the prepared build tree, the built `Module.symvers`, and the built `vmlinux` to compile an AArch64 module with BTF. Its release and its `module_layout` CRC matched the control build. See `artifacts/control/control-module-smoke.log`.
 - The [verification script](verify-control.sh) packaged a 38,146,064-byte unsigned v4 boot image with the stock header settings, `14.0.0` and patch level `2026-11`. It adds the stock 16-byte `SEANDROIDENFORCE` marker directly after the page-aligned kernel payload. The packaging update preserved every byte before the marker. `artifacts/control/boot-control-unsigned.img` has SHA-256 `59f44b9845f1951f7ee594900fbe2f25609e52a4471650e8d02a95bfe8741dab`.
 - The build generated a module-signing certificate with fingerprint `9d21f730f7fd375b89cb1e510f182506fa676be53fb0db8dae34f4d0de6a30e0`. The stock fingerprint is `b3b2bc99e5cd490deb6b93c9f4482059458289a9ee999a7203aeb5020873892a`. Stock module loading still needs a phone check. Comparing two clean builds requires stable signing inputs.
+- The owner reported that the control booted, with Wi-Fi, S Pen, and other functions failing. The matched config and CRCs established the built-in ABI, while stock module trust remained unverified. Bushman documented a similar Wi-Fi failure when his rebuilt kernel retained GKI module protection with a newly generated key. See milestone 3 for the compatibility build.
 
 **Acceptance:** compare the built config and the CRC, export type, and namespace for each stock driver dependency. Check that the image fits the boot partition. Verify boot, storage, Wi-Fi, Bluetooth, camera, and audio on the phone with its existing driver partitions and setup. Match hashes from two clean builds before labeling the artifacts reproducible.
 
-### 3. Broaden module support
+### 3. Establish the modded baseline
 
-Disable export trimming as the sole new kernel change. Retain module versioning, CFI, GPL-only export restrictions, the driver layout, and the control build’s loading policy. Rebuild OpenZFS to identify remaining compatibility work.
+**Built and verified locally. Phone validation is pending.**
 
-**Acceptance:** preserve the control build’s stock driver ABI and hardware behavior. Load and unload an external test module that imports a restored symbol. Record the OpenZFS result in this file.
+Disable `CONFIG_MODULE_SIG_PROTECT` to address the suspected signing-key mismatch when reusing the firmware's GKI modules. Use Kleaf's `--notrim` to keep the exports compiled by the baseline config. The verification step checks the complete config delta, stock built-in export parity, and the presence of restored exports. The baseline retains Samsung's uH, RKP, KDP, DEFEX, PROCA, and FIVE settings, plus module versioning, CFI, GPL-only export restrictions, and the stock driver partitions.
+
+- The built kernel kept all 8,346 stock exports with their original CRCs, types, and namespaces, and exposes 7,113 additional built-in symbols.
+- A test AArch64 module compiled against the prepared tree and `Module.symvers`, including the restored `filp_open` export. Its three imported CRCs matched the baseline. This was a build-time test.
+- `artifacts/baseline/boot-baseline-unsigned.img` has SHA-256 `c84c6a2db0c1ddc19de27490304bae841bfae8a9219dd8d041402aae5b481214`. The kernel payload and Samsung marker were verified after copying it to the Mac.
+
+**Acceptance:** preserve the stock driver ABI and verify Wi-Fi, S Pen, and the other hardware reported as failing on the control. Build a small external module that imports a restored symbol. Test module loading on the phone when its hardware passes. Evaluate OpenZFS and any further changes to module policy separately.
 
 ### 4. Evaluate ThinLTO
 
@@ -49,7 +56,7 @@ If the stock build uses another mode, build an otherwise identical ThinLTO varia
 
 ## Build artifacts
 
-The full control build and module kit are in `~/s24u-kernel-build/control-out/dist` on `android-kernel`. All files passed the check against `SHA256SUMS` there. The Mac project holds the unsigned boot image, its checksum, and the logs in `artifacts/control`.
+The full control build and module kit are in `~/s24u-kernel-build/control-out/dist` on `android-kernel`. All files passed the check against `SHA256SUMS` there. The Mac project holds the unsigned boot image, its checksum, and the logs in `artifacts/control`. The modded baseline uses `baseline-out/dist` and `artifacts/baseline`.
 
 ## References
 
