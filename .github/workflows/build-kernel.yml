@@ -108,15 +108,15 @@ jobs:
       - name: Verify and package kernel
         run: |
           cd "$KERNEL_WORKSPACE"
-          bash verify-kernel.sh "$PWD" | tee baseline-verify.log
-          cd baseline-out/dist
+          bash verify-kernel.sh "$PWD" | tee baseline-thin-verify.log
+          cd baseline-thin-out/dist
           sha256sum -c --strict SHA256SUMS
 
       - name: Upload verified boot image and module kit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: s24u-kernel-baseline-${{ github.sha }}
-          path: ${{ env.KERNEL_WORKSPACE }}/baseline-out/dist/
+          name: s24u-kernel-baseline-thin-${{ github.sha }}
+          path: ${{ env.KERNEL_WORKSPACE }}/baseline-thin-out/dist/
           if-no-files-found: error
           retention-days: 7
 
@@ -124,9 +124,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kernel-build-logs-baseline
+          name: kernel-build-logs-baseline-thin
           path: |
-            ${{ env.KERNEL_WORKSPACE }}/baseline-build.log
-            ${{ env.KERNEL_WORKSPACE }}/baseline-verify.log
+            ${{ env.KERNEL_WORKSPACE }}/baseline-thin-build.log
+            ${{ env.KERNEL_WORKSPACE }}/baseline-thin-verify.log
           if-no-files-found: ignore
           retention-days: 7

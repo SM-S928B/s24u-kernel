@@ -26,7 +26,7 @@ The `vendor/samsung` branch tracks pristine imports. GitHub Actions fetches the 
 
 ### 2. Build and verify the baseline
 
-**The initial baseline passed build checks. The owner reports that the phone boots and stock features work with its original `init_boot`, and that boot fails with a patched `init_boot`.** The [build script](build-kernel.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with `--lto=none` and networking disabled. It keeps the Qualcomm KMI symbol list used by Samsung’s build wrapper. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
+**The initial no-LTO build passed build checks. The owner reports that the phone boots and stock features work with its original `init_boot`, and that boot fails with a patched `init_boot`.** The [build script](build-kernel.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with networking disabled. It keeps the Qualcomm KMI symbol list used by Samsung’s build wrapper. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
 
 The initial baseline disables `CONFIG_MODULE_SIG_PROTECT` to allow reuse of the firmware's GKI modules with the rebuilt kernel. Kleaf's `--notrim` keeps the exports compiled by the baseline config. The [verification script](verify-kernel.sh) checks the config delta, release string, and export compatibility, then packages the kernel with Samsung's boot header settings and `SEANDROIDENFORCE` marker. The initial baseline uses the stock driver partitions and retains Samsung's uH, RKP, KDP, DEFEX, PROCA, and FIVE settings, module versioning, CFI, and GPL-only export restrictions.
 
@@ -42,13 +42,13 @@ Collect a healthy boot log and run the [phone validation checks](README.md#valid
 
 Compare hashes from two clean builds with stable signing inputs before labeling the artifacts reproducible. Use the baseline as the starting point for later variants and run the same compatibility and device checks on each.
 
-### 4. Evaluate ThinLTO
+### 4. Verify the ThinLTO baseline
 
-When evaluating ThinLTO, build an otherwise identical variant from the validated baseline. Compare image size, peak build memory, boot time, and stock driver and external-module behavior. Adopt ThinLTO if the compatibility checks pass and measurements show a benefit.
+ThinLTO is the build default. Verify the complete config delta and stock export compatibility, then test the ThinLTO image with the matching `init_boot` and stock driver partitions. Compare image size, boot time, and sustained workload performance against the no-LTO compatibility build under the same conditions.
 
 ## Build artifacts
 
-The compatibility build and matching module kit use `~/s24u-kernel-build/baseline-out/dist` on `android-kernel` and `artifacts/init-boot-compat` on the Mac. The original build's module kit is under `~/s24u-kernel-build/baseline-out-known-good/dist`. Its Mac image, checksum, and logs are in `artifacts/baseline`.
+The ThinLTO build and matching module kit use `~/s24u-kernel-build/baseline-thin-out/dist` on `android-kernel`. Save the Mac image, checksum, and logs in `artifacts/baseline-thin`. The no-LTO compatibility build uses `baseline-out/dist` and `artifacts/init-boot-compat`. The original build's module kit is under `~/s24u-kernel-build/baseline-out-known-good/dist`. Its Mac image, checksum, and logs are in `artifacts/baseline`.
 
 ## References
 

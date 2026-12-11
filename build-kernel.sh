@@ -20,15 +20,13 @@ for item in lock["aosp"]["prebuilts"]:
     actual = subprocess.check_output(["git", "-C", destination, "rev-parse", "HEAD"], text=True).strip()
     if actual != item["commit"]:
         raise SystemExit(f"Unexpected prebuilt revision in {destination}: {actual}")
-if lock["stock_boot"]["lto"] != "none":
-    raise SystemExit("The baseline build requires Samsung's no-LTO configuration")
 print(lock["builder"]["image_id"], lock["builder"]["source_date_epoch"])
 PY
 )
 read -r image epoch <<< "$builder"
 
 podman run --rm --interactive --pull=never --platform linux/amd64 --network none \
-    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" <<'BUILD' 2>&1 | tee "$work/baseline-build.log"
+    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" <<'BUILD' 2>&1 | tee "$work/baseline-thin-build.log"
 set -euo pipefail
 cd /work/source/kernel_platform
 
@@ -52,7 +50,7 @@ install -D -m 0644 /work/kernel-config/BUILD.bazel s24_kernel_config/BUILD.bazel
 install -D -m 0644 /work/kernel-config/baseline_defconfig s24_kernel_config/baseline_defconfig
 
 flags=(
-    --lto=none
+    --lto=thin
     --jobs="$1"
     --user_kmi_symbol_lists=//msm-kernel:android/abi_gki_aarch64_qcom
     --ignore_missing_projects
@@ -68,7 +66,7 @@ tools/bazel build "${flags[@]}" \
 bazel_bin=$(tools/bazel info "${flags[@]}" bazel-bin)
 common="$bazel_bin/common"
 kernel="$common/kernel_aarch64"
-dist=/work/baseline-out/dist
+dist=/work/baseline-thin-out/dist
 mkdir -p "$dist"
 install -m 0644 "$kernel/Image" "$kernel/vmlinux" "$kernel/Module.symvers" \
     "$kernel/include/config/kernel.release" \

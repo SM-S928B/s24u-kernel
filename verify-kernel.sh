@@ -4,7 +4,7 @@ set -euo pipefail
 
 (( $# == 1 )) || { echo 'Usage: bash verify-kernel.sh BUILD_WORKSPACE' >&2; exit 2; }
 work=$(cd "$1" && pwd)
-dist="$work/baseline-out/dist"
+dist="$work/baseline-thin-out/dist"
 source="$work/source/kernel_platform"
 scratch=$(mktemp -d "$dist/.verify.XXXXXX")
 trap 'rm -r "$scratch"' EXIT
@@ -55,7 +55,7 @@ cat "$scratch/config.delta"
 printf 'Kernel release %s matches stock and embedded Kconfig matches the baseline.\n' "$release"
 python3 "$work/check-stock-exports.py" "$work/$stock_exports" "$dist/Module.symvers"
 
-boot=boot-baseline-unsigned.img
+boot=boot-baseline-thin-unsigned.img
 python3 "$source/tools/mkbootimg/mkbootimg.py" --header_version "$header" \
     --os_version "$os_version" --os_patch_level "$patch_level" \
     --kernel "$dist/Image" --output "$scratch/$boot"

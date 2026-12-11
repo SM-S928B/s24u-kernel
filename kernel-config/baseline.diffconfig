@@ -35,7 +35,11 @@
 -SECURITY_DEFEX_USER y
 -UNUSED_KSYMS_WHITELIST "abi_symbollist.raw"
  FIVE y -> n
+ LTO_CLANG_THIN n -> y
+ LTO_NONE y -> n
  MODULE_SIG_PROTECT y -> n
  SECURITY_DEFEX y -> n
  TRIM_UNUSED_KSYMS y -> n
  UH y -> n
++LTO y
++LTO_CLANG y
