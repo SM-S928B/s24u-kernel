@@ -6,6 +6,8 @@ set -euo pipefail
 work=$(cd "$1" && pwd)
 jobs=${BUILD_JOBS:-3}
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "BUILD_JOBS must be a positive integer" >&2; exit 2; }
+incremental=${BUILD_INCREMENTAL:-0}
+[[ "$incremental" == 0 || "$incremental" == 1 ]] || { echo 'BUILD_INCREMENTAL must be 0 or 1' >&2; exit 2; }
 
 builder=$(python3 - "$work/source" "$work/sources.lock.json" <<'PY'
 import json
@@ -26,7 +28,7 @@ PY
 read -r image epoch <<< "$builder"
 
 podman run --rm --interactive --pull=never --platform linux/amd64 --network none \
-    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" <<'BUILD' 2>&1 | tee "$work/baseline-thin-build.log"
+    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" "$incremental" <<'BUILD' 2>&1 | tee "$work/baseline-thin-build.log"
 set -euo pipefail
 cd /work/source/kernel_platform
 
@@ -58,12 +60,18 @@ flags=(
     --defconfig_fragment=//s24_kernel_config:baseline_defconfig
 )
 
-tools/bazel build "${flags[@]}" \
+bazel=(tools/bazel)
+if [[ "$3" == 1 ]]; then
+    bazel+=("--output_root=$PWD/out/incremental")
+    flags+=(--config=local)
+fi
+
+"${bazel[@]}" build "${flags[@]}" \
     //common:kernel_aarch64 \
     //common:kernel_aarch64_headers \
     //common:kernel_aarch64_modules_prepare
 
-bazel_bin=$(tools/bazel info "${flags[@]}" bazel-bin)
+bazel_bin=$("${bazel[@]}" info "${flags[@]}" bazel-bin)
 common="$bazel_bin/common"
 kernel="$common/kernel_aarch64"
 dist=/work/baseline-thin-out/dist

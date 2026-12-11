@@ -34,6 +34,10 @@ The config fragment disables Samsung uH, DEFEX, and FIVE. Turning off uH also di
 
 The build requires the exact `builder.image_id` from the lock. If that image is unavailable, restore it from an existing builder or rebuild [Containerfile](Containerfile) with the locked base image and Ubuntu package snapshot. Set `BASE_IMAGE` and `UBUNTU_SNAPSHOT` from `builder_base` and mount the guest's `/etc/ssl/certs/ca-certificates.crt` at `/run/ubuntu-snapshot-ca.pem` in `podman build`. Use `--platform linux/amd64` and the locked `source_date_epoch` as `--timestamp` for the current recipe. Inspect the resulting image ID before building. A different ID is an input change to review and record in the lock.
 
+## Iterate in Lima
+
+Run `BUILD_INCREMENTAL=1 bash build-kernel.sh "$PWD"` in the same prepared guest workspace, then run the usual verification and checksum commands. Kleaf persists the Kbuild objects under `source/kernel_platform/out/incremental/cache` on Lima's virtual disk. The first incremental build populates the cache. Later builds can reuse objects whose source, headers, config, and compiler inputs are unchanged. Config and toolchain changes can still trigger a broad rebuild. Use one build at a time per workspace. The default command and GitHub Actions use the sandboxed build with separate Bazel state.
+
 ## Build on GitHub Actions
 
 Run the [Build kernel](.github/workflows/build-kernel.yml) workflow manually from the Actions tab. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. Download the boot image, matching module kit, and `SHA256SUMS` from the workflow's artifacts. The build and verification logs are uploaded separately. Workflow runs on the private repo use its Actions allowance.
