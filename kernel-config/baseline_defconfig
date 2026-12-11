@@ -1,2 +1,8 @@
 # Allow reuse of the firmware's stock GKI modules with the locally built kernel.
 # CONFIG_MODULE_SIG_PROTECT is not set
+
+# Allow a separately patched init_boot to run with the rebuilt kernel.
+# RKP and KDP depend on UH. PROCA depends on FIVE.
+# CONFIG_UH is not set
+# CONFIG_SECURITY_DEFEX is not set
+# CONFIG_FIVE is not set

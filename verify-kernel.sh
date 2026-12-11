@@ -39,19 +39,19 @@ Path(sys.argv[2]).write_bytes(gzip.decompress(image[start:end]))
 PY
 
 test "$(cat "$dist/kernel.release")" = "$release"
-expected_config="$scratch/expected.config"
-cp "$work/$stock_config" "$expected_config"
-bash "$source/common/scripts/config" --file "$expected_config" \
-    --disable MODULE_SIG_PROTECT --disable TRIM_UNUSED_KSYMS --undefine UNUSED_KSYMS_WHITELIST
+diffconfig="$source/common/scripts/diffconfig"
+changes=$(python3 "$diffconfig" "$dist/kernel.config" "$scratch/embedded.config")
+if [[ -n "$changes" ]]; then
+    printf 'Embedded config differs from the staged config:\n%s\n' "$changes" >&2
+    exit 1
+fi
+python3 "$diffconfig" "$work/$stock_config" "$scratch/embedded.config" > "$scratch/config.delta"
+if ! diff -u "$work/kernel-config/baseline.diffconfig" "$scratch/config.delta"; then
+    echo 'Unexpected config changes against stock.' >&2
+    exit 1
+fi
 printf 'Expected baseline changes\n'
-python3 "$source/common/scripts/diffconfig" "$work/$stock_config" "$expected_config"
-for config in "$expected_config" "$dist/kernel.config"; do
-    changes=$(python3 "$source/common/scripts/diffconfig" "$config" "$scratch/embedded.config")
-    if [[ -n "$changes" ]]; then
-        printf 'Config differences against %s:\n%s\n' "$config" "$changes" >&2
-        exit 1
-    fi
-done
+cat "$scratch/config.delta"
 printf 'Kernel release %s matches stock and embedded Kconfig matches the baseline.\n' "$release"
 python3 "$work/check-stock-exports.py" "$work/$stock_exports" "$dist/Module.symvers"
 

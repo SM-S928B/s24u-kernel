@@ -1,6 +1,6 @@
 # Galaxy S24 Ultra kernel
 
-This project builds a baseline boot image and an external-module kit for the Samsung Galaxy S24 Ultra SM-S928B (`e3q`). The baseline targets `S928BXXS6EZK1` with Linux 6.1.162 and Samsung's no-LTO settings. It disables GKI module signature protection and keeps untrimmed exports. See [PLAN.md](PLAN.md) for build and phone validation status.
+This project builds a baseline boot image and an external-module kit for the Samsung Galaxy S24 Ultra SM-S928B (`e3q`). The baseline targets `S928BXXS6EZK1` with Linux 6.1.162 and Samsung's no-LTO settings. It disables GKI module signature protection and keeps untrimmed exports. The current revision adds compatibility changes for a separately patched `init_boot`. See [PLAN.md](PLAN.md) for build and phone validation status.
 
 Git tracks the build scripts, [source lock](sources.lock.json), and stock config and export baselines. Keep Samsung archives, stock images, generated artifacts, and signing keys outside Git. The current stock image is in the extracted AP directory under `/Users/Shared`.
 
@@ -28,7 +28,9 @@ bash verify-kernel.sh "$PWD" | tee baseline-verify.log
 (cd baseline-out/dist && sha256sum -c --strict SHA256SUMS)
 ```
 
-The build applies [the GKI module config fragment](kernel-config/baseline_defconfig), writes `baseline-build.log`, and stages the kernel, config, headers, prepared build tree, and `Module.symvers` in `baseline-out/dist`. The verifier checks the full config delta, stock kernel release, and built-in export compatibility. It packages `boot-baseline-unsigned.img` and writes `SHA256SUMS`. The original `boot.img` supplies the reference measurements when refreshing the firmware lock.
+The build applies [the GKI module config fragment](kernel-config/baseline_defconfig) and [the module loader and modpost patch](kernel-patches/allow-non-gpl-imports.patch), writes `baseline-build.log`, and stages the kernel, config, headers, prepared build tree, and `Module.symvers` in `baseline-out/dist`. The verifier checks [the expected config delta](kernel-config/baseline.diffconfig), stock kernel release, and built-in export compatibility. It packages `boot-baseline-unsigned.img` and writes `SHA256SUMS`. The original `boot.img` supplies the reference measurements when refreshing the firmware lock.
+
+The config fragment disables Samsung uH, DEFEX, and FIVE. Turning off uH also disables RKP and KDP. Turning off FIVE disables PROCA. The loader allows modules with a non-GPL-compatible license to import GPL-only exports. The matching `modpost` warns about those imports and continues the build. Export classifications and proprietary module taint reporting still apply. Build external modules using the patched `source/kernel_platform/common` tree together with its matching module kit. The boot artifact goes on the `boot` partition. The root manager supplies the separately patched `init_boot` from the matching firmware.
 
 The build requires the exact `builder.image_id` from the lock. If that image is unavailable, restore it from an existing builder or rebuild [Containerfile](Containerfile) with the locked base image and Ubuntu package snapshot. Set `BASE_IMAGE` and `UBUNTU_SNAPSHOT` from `builder_base` and mount the guest's `/etc/ssl/certs/ca-certificates.crt` at `/run/ubuntu-snapshot-ca.pem` in `podman build`. Use `--platform linux/amd64` and the locked `source_date_epoch` as `--timestamp` for the current recipe. Inspect the resulting image ID before building. A different ID is an input change to review and record in the lock.
 

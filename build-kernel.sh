@@ -32,6 +32,11 @@ podman run --rm --interactive --pull=never --platform linux/amd64 --network none
 set -euo pipefail
 cd /work/source/kernel_platform
 
+module_patch=/work/kernel-patches/allow-non-gpl-imports.patch
+if ! git -C common apply --reverse --check "$module_patch" 2>/dev/null; then
+    git -C common apply "$module_patch"
+fi
+
 # Load the release and device settings shipped in the Samsung source archive.
 while IFS= read -r line; do
     if [[ "$line" =~ ^([A-Z][A-Z0-9_]*):=(.*)$ ]]; then

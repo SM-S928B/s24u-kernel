@@ -2,3 +2,5 @@
 stock-*.config -text
 # A trailing tab marks an empty namespace in Module.symvers.
 stock-*.vmlinux.symvers -text whitespace=-blank-at-eol
+# Unified diff context adds a space before blank lines and tabs.
+kernel-patches/*.patch whitespace=-blank-at-eol,-space-before-tab

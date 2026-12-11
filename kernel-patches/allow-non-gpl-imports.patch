@@ -1,0 +1,60 @@
+--- a/kernel/module/main.c
++++ b/kernel/module/main.c
+@@ -1058,23 +1058,16 @@
+ 	return 0;
+ }
+ 
+-static bool inherit_taint(struct module *mod, struct module *owner, const char *name)
++static void inherit_taint(struct module *mod, struct module *owner, const char *name)
+ {
+ 	if (!owner || !test_bit(TAINT_PROPRIETARY_MODULE, &owner->taints))
+-		return true;
+-
+-	if (mod->using_gplonly_symbols) {
+-		pr_err("%s: module using GPL-only symbols uses symbols %s from proprietary module %s.\n",
+-			mod->name, name, owner->name);
+-		return false;
+-	}
++		return;
+ 
+ 	if (!test_bit(TAINT_PROPRIETARY_MODULE, &mod->taints)) {
+ 		pr_warn("%s: module uses symbols %s from proprietary module %s, inheriting taint.\n",
+ 			mod->name, name, owner->name);
+ 		set_bit(TAINT_PROPRIETARY_MODULE, &mod->taints);
+ 	}
+-	return true;
+ }
+ 
+ /* Resolve a symbol for this module.  I.e. if we find one, record usage. */
+@@ -1085,7 +1078,7 @@
+ {
+ 	struct find_symbol_arg fsa = {
+ 		.name	= name,
+-		.gplok	= !(mod->taints & (1 << TAINT_PROPRIETARY_MODULE)),
++		.gplok	= true,
+ 		.warn	= true,
+ 	};
+ 	int err;
+@@ -1103,10 +1096,7 @@
+ 	if (fsa.license == GPL_ONLY)
+ 		mod->using_gplonly_symbols = true;
+ 
+-	if (!inherit_taint(mod, fsa.owner, name)) {
+-		fsa.sym = NULL;
+-		goto getname;
+-	}
++	inherit_taint(mod, fsa.owner, name);
+ 
+ 	if (!check_version(info, name, mod, fsa.crc)) {
+ 		fsa.sym = ERR_PTR(-EINVAL);
+--- a/scripts/mod/modpost.c
++++ b/scripts/mod/modpost.c
+@@ -1913,7 +1913,7 @@
+ 		}
+ 
+ 		if (!mod->is_gpl_compatible && exp->is_gpl_only)
+-			error("GPL-incompatible module %s.ko uses GPL-only symbol '%s'\n",
++			warn("GPL-incompatible module %s.ko uses GPL-only symbol '%s'\n",
+ 			      basename, exp->name);
+ 	}
+ }

@@ -26,9 +26,9 @@ The `vendor/samsung` branch tracks pristine imports. GitHub Actions fetches the 
 
 ### 2. Build and verify the baseline
 
-**Build checks passed. The owner reports that the phone boots and stock features work so far.** The [build script](build-kernel.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with `--lto=none` and networking disabled. It keeps the Qualcomm KMI symbol list used by Samsung’s build wrapper. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
+**The initial baseline passed build checks. The owner reports that the phone boots and stock features work with its original `init_boot`, and that boot fails with a patched `init_boot`.** The [build script](build-kernel.sh) runs Samsung’s `//common:kernel_aarch64` and module preparation targets in the pinned container with `--lto=none` and networking disabled. It keeps the Qualcomm KMI symbol list used by Samsung’s build wrapper. The Lima instance is `android-kernel`, with the build in `~/s24u-kernel-build`.
 
-The baseline disables `CONFIG_MODULE_SIG_PROTECT` to allow reuse of the firmware's GKI modules with the rebuilt kernel. Kleaf's `--notrim` keeps the exports compiled by the baseline config. The [verification script](verify-kernel.sh) checks the config delta, release string, and export compatibility, then packages the kernel with Samsung's boot header settings and `SEANDROIDENFORCE` marker. The baseline uses the stock driver partitions and retains Samsung's uH, RKP, KDP, DEFEX, PROCA, and FIVE settings, module versioning, CFI, and GPL-only export restrictions.
+The initial baseline disables `CONFIG_MODULE_SIG_PROTECT` to allow reuse of the firmware's GKI modules with the rebuilt kernel. Kleaf's `--notrim` keeps the exports compiled by the baseline config. The [verification script](verify-kernel.sh) checks the config delta, release string, and export compatibility, then packages the kernel with Samsung's boot header settings and `SEANDROIDENFORCE` marker. The initial baseline uses the stock driver partitions and retains Samsung's uH, RKP, KDP, DEFEX, PROCA, and FIVE settings, module versioning, CFI, and GPL-only export restrictions.
 
 - The built kernel kept all 8,346 stock exports with their original CRCs, types, and namespaces, and exposes 7,113 additional built-in symbols.
 - A test AArch64 module compiled against the prepared tree and `Module.symvers`, including the restored `filp_open` export. Its three imported CRCs matched the baseline. This was a build-time test.
@@ -36,7 +36,9 @@ The baseline disables `CONFIG_MODULE_SIG_PROTECT` to allow reuse of the firmware
 
 ### 3. Validate baseline stability and module loading
 
-Collect a healthy boot log and run the [phone validation checks](README.md#validate-on-the-phone) on the current baseline. Review kernel and Android logs after exercising hardware and suspend/resume. Test loading an external module that imports a restored symbol. Record the firmware, image checksum, and results for comparison as the baseline evolves.
+The `init_boot` compatibility build follows Bushman's config changes for uH, RKP, KDP, DEFEX, PROCA, and FIVE. It also permits non-GPL modules to import GPL-only exports, with matching `modpost` behavior. Boot the compatibility image with the matching patched `init_boot` and verify that the root manager works. Check stock features along with module loading.
+
+Collect a healthy boot log and run the [phone validation checks](README.md#validate-on-the-phone). Review kernel and Android logs after exercising hardware and suspend/resume. Test loading an external module that imports a restored GPL-only symbol. Record the firmware, image checksum, and results for comparison as the baseline evolves.
 
 Compare hashes from two clean builds with stable signing inputs before labeling the artifacts reproducible. Use the baseline as the starting point for later variants and run the same compatibility and device checks on each.
 
@@ -46,7 +48,7 @@ When evaluating ThinLTO, build an otherwise identical variant from the validated
 
 ## Build artifacts
 
-The full baseline build and module kit are in `~/s24u-kernel-build/baseline-out/dist` on `android-kernel`. The Mac project holds the unsigned boot image, its checksum, and the logs in `artifacts/baseline`.
+The compatibility build and matching module kit use `~/s24u-kernel-build/baseline-out/dist` on `android-kernel` and `artifacts/init-boot-compat` on the Mac. The original build's module kit is under `~/s24u-kernel-build/baseline-out-known-good/dist`. Its Mac image, checksum, and logs are in `artifacts/baseline`.
 
 ## References
 
