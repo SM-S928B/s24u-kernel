@@ -1,6 +1,5 @@
 /artifacts/
 /source/
-/control-out/
 /baseline-out/
 __pycache__/
 .DS_Store

@@ -2,9 +2,8 @@
 
 set -euo pipefail
 
-work=$(cd "${1:?usage: bash build-control.sh BUILD_WORKSPACE [control|baseline]}" && pwd)
-profile=${2:-control}
-[[ "$profile" == control || "$profile" == baseline ]] || { echo "Unknown build profile $profile" >&2; exit 2; }
+(( $# == 1 )) || { echo 'Usage: bash build-kernel.sh BUILD_WORKSPACE' >&2; exit 2; }
+work=$(cd "$1" && pwd)
 jobs=${BUILD_JOBS:-3}
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "BUILD_JOBS must be a positive integer" >&2; exit 2; }
 
@@ -22,14 +21,14 @@ for item in lock["aosp"]["prebuilts"]:
     if actual != item["commit"]:
         raise SystemExit(f"Unexpected prebuilt revision in {destination}: {actual}")
 if lock["stock_boot"]["lto"] != "none":
-    raise SystemExit("The declared control profile does not match the stock LTO setting")
-print(lock["control_builder"]["image_id"], lock["control_builder"]["source_date_epoch"])
+    raise SystemExit("The baseline build requires Samsung's no-LTO configuration")
+print(lock["builder"]["image_id"], lock["builder"]["source_date_epoch"])
 PY
 )
 read -r image epoch <<< "$builder"
 
 podman run --rm --interactive --pull=never --platform linux/amd64 --network none \
-    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" "$profile" <<'BUILD' 2>&1 | tee "$work/$profile-build.log"
+    --volume "$work:/work" "$image" /bin/bash -s -- "$jobs" "$epoch" <<'BUILD' 2>&1 | tee "$work/baseline-build.log"
 set -euo pipefail
 cd /work/source/kernel_platform
 
@@ -44,19 +43,17 @@ export MODEL=e3q PROJECT_NAME=e3q REGION=eur CARRIER=openx
 export TARGET_PRODUCT=gki TARGET_BOARD_PLATFORM=gki
 export SOURCE_DATE_EPOCH="$2" TZ=UTC LC_ALL=C
 
+install -D -m 0644 /work/kernel-config/BUILD.bazel s24_kernel_config/BUILD.bazel
+install -D -m 0644 /work/kernel-config/baseline_defconfig s24_kernel_config/baseline_defconfig
+
 flags=(
     --lto=none
     --jobs="$1"
     --user_kmi_symbol_lists=//msm-kernel:android/abi_gki_aarch64_qcom
     --ignore_missing_projects
+    --notrim
+    --defconfig_fragment=//s24_kernel_config:baseline_defconfig
 )
-
-profile=$3
-if [[ "$profile" == baseline ]]; then
-    install -D -m 0644 /work/kernel-config/BUILD.bazel s24_kernel_config/BUILD.bazel
-    install -D -m 0644 /work/kernel-config/baseline_defconfig s24_kernel_config/baseline_defconfig
-    flags+=(--notrim --defconfig_fragment=//s24_kernel_config:baseline_defconfig)
-fi
 
 tools/bazel build "${flags[@]}" \
     //common:kernel_aarch64 \
@@ -66,7 +63,7 @@ tools/bazel build "${flags[@]}" \
 bazel_bin=$(tools/bazel info "${flags[@]}" bazel-bin)
 common="$bazel_bin/common"
 kernel="$common/kernel_aarch64"
-dist="/work/$profile-out/dist"
+dist=/work/baseline-out/dist
 mkdir -p "$dist"
 install -m 0644 "$kernel/Image" "$kernel/vmlinux" "$kernel/Module.symvers" \
     "$kernel/include/config/kernel.release" \

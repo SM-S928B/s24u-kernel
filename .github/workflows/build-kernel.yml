@@ -1,16 +1,6 @@
 name: Build kernel
 
-on:
-  workflow_dispatch:
-    inputs:
-      profile:
-        description: Kernel profile
-        type: choice
-        required: true
-        default: baseline
-        options:
-          - baseline
-          - control
+on: workflow_dispatch
 
 permissions:
   contents: read
@@ -22,9 +12,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      KERNEL_PROFILE: ${{ inputs.profile }}
-
     steps:
       - name: Check out project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,7 +52,7 @@ jobs:
           source = lock["samsung"]
           assets = lock["github_actions"]
           print(source["git_tag"], source["git_commit"], assets["inputs_release"], assets["builder_asset"],
-                assets["builder_sha256"], lock["control_builder"]["image_id"])
+                assets["builder_sha256"], lock["builder"]["image_id"])
           PY
           )
           inputs=$(mktemp -d "$RUNNER_TEMP/kernel-inputs.XXXXXX")
@@ -116,20 +103,20 @@ jobs:
       - name: Compile kernel offline
         run: |
           cd "$KERNEL_WORKSPACE"
-          time bash build-control.sh "$PWD" "$KERNEL_PROFILE"
+          time bash build-kernel.sh "$PWD"
 
       - name: Verify and package kernel
         run: |
           cd "$KERNEL_WORKSPACE"
-          bash verify-control.sh "$PWD" "$KERNEL_PROFILE" | tee "$KERNEL_PROFILE-verify.log"
-          cd "$KERNEL_PROFILE-out/dist"
+          bash verify-kernel.sh "$PWD" | tee baseline-verify.log
+          cd baseline-out/dist
           sha256sum -c --strict SHA256SUMS
 
       - name: Upload verified boot image and module kit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: s24u-kernel-${{ inputs.profile }}-${{ github.sha }}
-          path: ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-out/dist/
+          name: s24u-kernel-baseline-${{ github.sha }}
+          path: ${{ env.KERNEL_WORKSPACE }}/baseline-out/dist/
           if-no-files-found: error
           retention-days: 7
 
@@ -137,9 +124,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: kernel-build-logs-${{ inputs.profile }}
+          name: kernel-build-logs-baseline
           path: |
-            ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-build.log
-            ${{ env.KERNEL_WORKSPACE }}/${{ inputs.profile }}-verify.log
+            ${{ env.KERNEL_WORKSPACE }}/baseline-build.log
+            ${{ env.KERNEL_WORKSPACE }}/baseline-verify.log
           if-no-files-found: ignore
           retention-days: 7

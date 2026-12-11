@@ -94,7 +94,7 @@
     "image": "docker.io/library/ubuntu@sha256:b7521181b30c566b297c6b60a0a59124213353c05552c67c76285ffef2866486",
     "apt_snapshot": "20261211T000000Z"
   },
-  "control_builder": {
+  "builder": {
     "image_id": "c6c9c14412b9d749c6169c54199f5894dd60c7020640f5a4069128959c390f26",
     "source_date_epoch": 1796947200
   },

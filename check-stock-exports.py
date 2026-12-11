@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that a rebuilt kernel preserves the stock kernel's built-in exports."""
+"""Check that the baseline preserves stock built-in exports and restores additional ones."""
 
 import argparse
 from pathlib import Path
@@ -30,7 +30,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stock", type=Path)
     parser.add_argument("candidate", type=Path)
-    parser.add_argument("--require-added", action="store_true", help="require at least one restored export")
     args = parser.parse_args()
 
     stock = read_vmlinux_exports(args.stock)
@@ -49,7 +48,7 @@ def main():
         )
     added = len(candidate.keys() - stock.keys())
     print(f"{len(stock)} stock exports checked. {len(missing)} missing, {len(changed)} changed, {added} added.")
-    if args.require_added and not added:
+    if not added:
         print("Expected at least one restored export in the rebuilt kernel.")
         return 1
     return int(bool(missing or changed))
