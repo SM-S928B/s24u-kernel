@@ -48,13 +48,13 @@ Run `BUILD_INCREMENTAL=1 bash build-kernel.sh "$PWD"` in the same prepared guest
 
 ## Build on GitHub Actions
 
-Run the [Build kernel](.github/workflows/build-kernel.yml) workflow manually from the Actions tab. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. By default, it publishes a [GitHub release](#github-releases) after the automated checks pass. The module kit contains the files from `baseline-thin-out/dist` and their build checksums.
+The [Build kernel](.github/workflows/build-kernel.yml) workflow runs on every push to `main`. It builds the commit at the tip of the push on a native x86-64 Ubuntu 24.04 runner using the same pinned, offline Podman build as Lima. When the automated checks pass, it publishes a [GitHub release](#github-releases). The module kit contains the files from `baseline-thin-out/dist` and their build checksums.
 
-Clear **Publish the verified kernel to GitHub Releases** for an artifact-only build. The Actions artifacts contain the build output and separate build and verification logs.
+For an artifact-only build, start the workflow manually from the Actions tab and clear **Publish the verified kernel to GitHub Releases**. The Actions artifacts contain the build output and separate build and verification logs.
 
 The `vendor/samsung` branch tracks pristine Samsung drops. The job fetches the firmware tag pinned by `samsung.git_tag`, checks its commit, and verifies the exported tree against the SHA-256 captured from the original archives. Use the same tag to compare drops in Git. The builder OCI archive lives in the release identified by `github_actions.inputs_release`. The job verifies its download hash and loaded image ID. AOSP prebuilts are cached by the [source lock](sources.lock.json). Each job compiles in a fresh workspace for comparison with a clean Lima build.
 
-For a new source drop, rebuild the pristine tree from Samsung's archives, commit that snapshot on `vendor/samsung`, and tag it `osrc/<firmware>`. Record the tag and commit in the lock before dispatching the workflow. Reuse the existing builder archive if the builder still matches the lock. Keep the AP boot image and signing keys local.
+For a new source drop, rebuild the pristine tree from Samsung's archives, commit that snapshot on `vendor/samsung`, and tag it `osrc/<firmware>`. Push the vendor tag and record it and its commit in the lock before pushing the lock update to `main`. Reuse the existing builder archive if the builder still matches the lock. Keep the AP boot image and signing keys local.
 
 ## Validate on the phone
 
