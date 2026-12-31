@@ -40,9 +40,11 @@ Run `BUILD_INCREMENTAL=1 bash build-kernel.sh "$PWD"` in the same prepared guest
 
 ## Build on GitHub Actions
 
-Run the [Build kernel](.github/workflows/build-kernel.yml) workflow manually from the Actions tab. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. Download the boot image, matching module kit, and `SHA256SUMS` from the workflow's artifacts. The build and verification logs are uploaded separately. Workflow runs on the private repo use its Actions allowance.
+Run the [Build kernel](.github/workflows/build-kernel.yml) workflow manually from the Actions tab. It uses a native x86-64 Ubuntu 24.04 runner and the same pinned, offline Podman build as Lima. After verification, the workflow publishes a GitHub Release tagged `kernel-<firmware in lowercase>-<short commit>` with `boot-baseline-thin-unsigned.img`, `s24u-kernel-module-kit.tar.gz`, and `SHA256SUMS`. The module kit contains the files from `baseline-thin-out/dist` and their build checksums.
 
-The `vendor/samsung` branch tracks pristine Samsung drops. The job fetches the firmware tag pinned by `samsung.git_tag`, checks its commit, and verifies the exported tree against the SHA-256 captured from the original archives. Use the same tag to compare drops in Git. The builder OCI archive lives in the private release identified by `github_actions.inputs_release`. The job verifies its download hash and loaded image ID. AOSP prebuilts are cached by the [source lock](sources.lock.json). Each job compiles in a fresh workspace for comparison with a clean Lima build.
+Clear **Publish the verified kernel to GitHub Releases** for an artifact-only build. The Actions artifacts contain the build output and separate build and verification logs.
+
+The `vendor/samsung` branch tracks pristine Samsung drops. The job fetches the firmware tag pinned by `samsung.git_tag`, checks its commit, and verifies the exported tree against the SHA-256 captured from the original archives. Use the same tag to compare drops in Git. The builder OCI archive lives in the release identified by `github_actions.inputs_release`. The job verifies its download hash and loaded image ID. AOSP prebuilts are cached by the [source lock](sources.lock.json). Each job compiles in a fresh workspace for comparison with a clean Lima build.
 
 For a new source drop, rebuild the pristine tree from Samsung's archives, commit that snapshot on `vendor/samsung`, and tag it `osrc/<firmware>`. Record the tag and commit in the lock before dispatching the workflow. Reuse the existing builder archive if the builder still matches the lock. Keep the AP boot image and signing keys local.
 
